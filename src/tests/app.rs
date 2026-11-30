@@ -2267,6 +2267,46 @@ fn priority_order_reorders_tasks_within_their_priority() -> Result<()> {
 }
 
 #[test]
+fn due_date_order_reorders_tasks_due_the_same_day() -> Result<()> {
+    let mut app = app()?;
+    for title in ["a", "b", "c", "d"] {
+        db::save_task(&app.db, None, title)?;
+    }
+    app.db.execute_batch(
+        "UPDATE tasks SET due_date='2030-12-31' WHERE id=1;
+         UPDATE tasks SET due_date='2028-02-29' WHERE id IN (3,4);",
+    )?;
+    app.refresh_tasks()?;
+    app.handle_key(KeyCode::Char('0'))?;
+    let titles =
+        |app: &App| -> Vec<String> { app.tasks.iter().map(|task| task.title.clone()).collect() };
+    let alt_j =
+        |app: &mut App| app.handle_key_event(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::ALT));
+    keys(
+        &mut app,
+        &[
+            KeyCode::Char('r'),
+            KeyCode::Down,
+            KeyCode::Down,
+            KeyCode::Down,
+            KeyCode::Down,
+            KeyCode::Enter,
+        ],
+    )?;
+    assert_eq!(app.sort, Sort::DueDate);
+    assert_eq!(titles(&app), ["c", "d", "a", "b"]);
+    alt_j(&mut app)?;
+    assert_eq!(titles(&app), ["d", "c", "a", "b"]);
+    alt_j(&mut app)?;
+    assert_eq!(
+        app.message,
+        "Due date order only reorders tasks due the same day"
+    );
+    assert_eq!(titles(&app), ["d", "c", "a", "b"]);
+    Ok(())
+}
+
+#[test]
 fn each_list_keeps_its_own_sort() -> Result<()> {
     let mut app = app()?;
     for name in ["Work", "Home"] {

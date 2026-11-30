@@ -52,6 +52,8 @@ pub enum Sort {
     CreatedDesc,
     /// P1 first, unset last; ties keep the manual order.
     Priority,
+    /// Soonest due first, undated last; ties keep the manual order.
+    DueDate,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
