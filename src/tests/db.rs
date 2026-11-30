@@ -890,6 +890,34 @@ fn priorities_persist_sort_p1_first_and_survive_edits_and_duplicates() -> Result
 }
 
 #[test]
+fn due_date_sort_lists_soonest_first_and_undated_last() -> Result<()> {
+    let db = open(Path::new(":memory:"))?;
+    for title in ["none", "late", "soon", "none too", "soon too", "done soon"] {
+        create_task(&db, title, None)?;
+    }
+    for (id, due) in [
+        (2, "2030-12-31"),
+        (3, "2028-02-29"),
+        (5, "2028-02-29"),
+        (6, "2027-01-01"),
+    ] {
+        save_due_date(&db, id, due)?;
+    }
+    toggle_task(&db, 6)?;
+    let titles = list_tasks_in(&db, Filter::All, None, Sort::DueDate)?
+        .into_iter()
+        .map(|task| task.title)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        titles,
+        ["soon", "soon too", "late", "none", "none too", "done soon"]
+    );
+    save_sort(&db, None, Filter::All, Sort::DueDate)?;
+    assert_eq!(load_sort(&db, None, Filter::All)?, Sort::DueDate);
+    Ok(())
+}
+
+#[test]
 fn priority_filters_list_unfinished_tasks_and_subtasks_with_their_own_sort() -> Result<()> {
     let db = open(Path::new(":memory:"))?;
     save_project(&db, None, "Work")?;

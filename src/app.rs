@@ -436,10 +436,10 @@ impl App {
         }
         // Swapping positions only shows when the sort ties both tasks and falls back to manual order.
         if db::compare_tasks(task, neighbour, self.sort) != Ordering::Equal {
-            self.message = if self.sort == Sort::Priority {
-                "Priority order only reorders tasks of the same priority"
-            } else {
-                "Press r and choose Manual order to reorder tasks"
+            self.message = match self.sort {
+                Sort::Priority => "Priority order only reorders tasks of the same priority",
+                Sort::DueDate => "Due date order only reorders tasks due the same day",
+                _ => "Press r and choose Manual order to reorder tasks",
             }
             .into();
             return Ok(());

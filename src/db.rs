@@ -4,7 +4,7 @@ use crate::{
     types::{Filter, Project, Sort, SubtaskDraft, Task, TaskDraft},
     Result,
 };
-use chrono::Local;
+use chrono::{Local, NaiveDate};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::{
     cmp::Ordering,
@@ -200,10 +200,11 @@ fn sort_list(project: Option<i64>, filter: Filter) -> (Option<i64>, Option<Strin
     (None, Some(name))
 }
 
-const SORT_NAMES: [(Sort, &str); 3] = [
+const SORT_NAMES: [(Sort, &str); 4] = [
     (Sort::CreatedAsc, "created_asc"),
     (Sort::CreatedDesc, "created_desc"),
     (Sort::Priority, "priority"),
+    (Sort::DueDate, "due_date"),
 ];
 
 /// Returns the saved sort for `project`, or Inbox's `filter` when `None`; unknown names fall
@@ -704,12 +705,18 @@ pub fn compare_tasks(a: &Task, b: &Task, sort: Sort) -> Ordering {
         (false, Sort::CreatedAsc) => a.id.cmp(&b.id),
         (false, Sort::CreatedDesc) => b.id.cmp(&a.id),
         (false, Sort::Priority) => priority_rank(a).cmp(&priority_rank(b)),
+        (false, Sort::DueDate) => due_rank(a).cmp(&due_rank(b)),
     })
 }
 
 /// Unset priority ranks after P3.
 fn priority_rank(task: &Task) -> u8 {
     task.priority.unwrap_or(u8::MAX)
+}
+
+/// Undated tasks rank after every due date.
+fn due_rank(task: &Task) -> (bool, Option<NaiveDate>) {
+    (task.due_date.is_none(), task.due_date)
 }
 
 pub fn move_task(db: &Connection, id: i64, project: Option<i64>) -> Result<()> {

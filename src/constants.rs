@@ -18,11 +18,12 @@ pub const FILTERS: [(&str, Filter); 7] = [
 /// Index of the All filter, used when a task must be visible regardless of status or date.
 pub const ALL_FILTER: usize = 1;
 
-pub const SORTS: [(&str, Sort); 4] = [
+pub const SORTS: [(&str, Sort); 5] = [
     ("Manual order", Sort::Manual),
     ("Created date ↑ (oldest first)", Sort::CreatedAsc),
     ("Created date ↓ (newest first)", Sort::CreatedDesc),
     ("Priority (P1 first)", Sort::Priority),
+    ("Due date (soonest first)", Sort::DueDate),
 ];
 
 pub const PRIORITIES: [(&str, Option<u8>); 4] = [
